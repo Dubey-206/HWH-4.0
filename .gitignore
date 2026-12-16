@@ -1,0 +1,14 @@
+.env
+backend/.venv/
+backend/*.db
+backend/*.sqlite*
+*.egg-info/
+__pycache__/
+*.pyc
+.pytest_cache/
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts
+frontend/*.tsbuildinfo
+.DS_Store

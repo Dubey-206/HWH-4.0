@@ -1,0 +1,32 @@
+[
+  {
+    "id": "ALERT-LIVE-001",
+    "title": "Checkout Redis Connection Storm & Pool Exhaustion",
+    "service": "checkout-api",
+    "severity": "SEV-1",
+    "runbook_id": "RUNBOOK-CHK-04",
+    "summary": "checkout-api p99 latency 4,920ms; Redis connection pool saturated across 6 pods during flash sale. Static RUNBOOK-CHK-04 suggests rollout restart & FLUSHDB.",
+    "business_impact": {
+      "revenue_at_risk_per_min": 18400,
+      "affected_customers_per_min": 640,
+      "sla_tier": "Tier-0 Revenue Critical",
+      "blast_radius": "checkout-api, cart-service (upsell widget), mobile-checkout"
+    },
+    "log_text": "2026-12-16T07:54:12Z ERROR [checkout-api-7f9b8c-x4k2p] service=checkout-api runbook=RUNBOOK-CHK-04\nRedisTimeoutException: Connection pool exhausted on redis-checkout-cluster:6379 (active=64/64, waiting=348, idle=0)\n  at CartUpsellCache.getRecommendations (cart_cache.py:142)\n  at CheckoutHandler.buildSummary (checkout.py:89)\n2026-12-16T07:54:13Z WARN  [checkout-api] p99_latency_ms=4920 error_rate_5xx=14.8% tcp_syn_retrans=412/s\n2026-12-16T07:54:14Z ALERT [PagerDuty-SEV1] Checkout Redis saturation matches RUNBOOK-CHK-04 (last updated 2025-02-14). Suggested runbook step: `kubectl rollout restart deployment/checkout-api -n prod` or `redis-cli FLUSHDB`."
+  },
+  {
+    "id": "ALERT-LIVE-002",
+    "title": "Checkout Postgres QueuePool Leak & RDS Slot Starvation",
+    "service": "checkout-api",
+    "severity": "SEV-1",
+    "runbook_id": "RUNBOOK-CHK-04",
+    "summary": "SQLAlchemy QueuePool exhausted on /v1/checkout/apply-coupon; idle-in-transaction sessions climbing toward RDS max_connections=300, threatening payments-worker.",
+    "business_impact": {
+      "revenue_at_risk_per_min": 24200,
+      "affected_customers_per_min": 890,
+      "sla_tier": "Tier-0 Revenue + Settlement Critical",
+      "blast_radius": "checkout-api (/apply-coupon), payments-worker (shared RDS primary)"
+    },
+    "log_text": "2026-12-16T07:58:04Z ERROR [checkout-api-7f9b8c-m9n3q] service=checkout-api endpoint=/v1/checkout/apply-coupon runbook=RUNBOOK-CHK-04\nsqlalchemy.exc.TimeoutError: QueuePool limit of size 20 overflow 10 reached, connection timed out, timeout 30.00\n2026-12-16T07:58:05Z ERROR [postgres-rds-primary] FATAL: remaining connection slots are reserved for non-replication superuser connections (active=289/300, idle_in_transaction=147)\n2026-12-16T07:58:06Z WARN  [payments-worker] Unable to acquire DB connection for settlement batch #8812\n2026-12-16T07:58:07Z ALERT [PagerDuty-SEV1] DB pool exhaustion on checkout-api. RUNBOOK-CHK-04 Step 3 recommends setting `DB_POOL_MAX=100` and scaling replicas to 18."
+  }
+]
