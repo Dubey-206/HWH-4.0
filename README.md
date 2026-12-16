@@ -95,10 +95,49 @@ Then open [http://localhost:3000](http://localhost:3000).
 make demo-cached
 ```
 
-### 5. Run Tests
+### 5. Live Debug Intelligence (Windows PowerShell & Sample Payment API)
 
-```bash
-make test
+Start RunbookDrift + the standalone Sample Payment API (`sample_app/server.js`):
+
+```powershell
+# Terminal 1 — FastAPI Backend (from W:\Hackathons\HWH-4.0\backend)
+$env:DEMO_MODE = "cached"   # omit or set "live" when GROQ_API_KEY & HINDSIGHT_API_KEY are configured in .env
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+
+# Terminal 2 — Next.js Frontend (from W:\Hackathons\HWH-4.0\frontend)
+npm.cmd run dev
+
+# Terminal 3 — Independent Sample Payment API (from W:\Hackathons\HWH-4.0\sample_app)
+node server.js
+
+# Terminal 4 — Persistent Read-Only Log Collector (from W:\Hackathons\HWH-4.0)
+# Reads DEBUG_INGEST_TOKEN from .env or $env:DEBUG_INGEST_TOKEN
+.\backend\.venv\Scripts\python.exe .\collector\runbookdrift_collector.py `
+  --project-dir "W:\Hackathons\HWH-4.0\sample_app" `
+  --log-file "logs/app.log" `
+  --service "checkout-api" `
+  --app "sample-payment-api" `
+  --env "dev" `
+  --from-start
+```
+
+Trigger a controlled fault, verify recovery, and view Live Debug Intelligence:
+
+```powershell
+# Inject a fault and fire a failing payment request
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:4100/admin/fault" -ContentType "application/json" -Body '{"fault":"redis_timeout"}'
+try { Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:4100/pay" } catch { $_.Exception.Response.StatusCode }
+
+# Recover the sample app and verify normal 200 responses
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:4100/admin/fault" -ContentType "application/json" -Body '{"fault":"none"}'
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:4100/pay" -ContentType "application/json" -Body '{"amount":49,"currency":"USD"}'
+```
+
+### 6. Run Tests
+
+```powershell
+cd backend; .\.venv\Scripts\python.exe -m pytest -v
+cd frontend; .\node_modules\.bin\tsc.cmd --noEmit; npm.cmd run build
 ```
 
 ---

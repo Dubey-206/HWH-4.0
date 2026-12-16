@@ -9,8 +9,9 @@ from fastapi.responses import JSONResponse
 
 from app.ai.llm import CacheMissError, llm_client
 from app.db import init_db
+from app.debug.queue import debug_investigation_queue
 from app.memory.hindsight_client import hindsight_memory
-from app.routes import incidents, runbook
+from app.routes import debug, incidents, runbook
 
 logging.basicConfig(
     level=logging.INFO,
@@ -22,7 +23,9 @@ logger = logging.getLogger("runbookdrift")
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
+    await debug_investigation_queue.start()
     yield
+    await debug_investigation_queue.stop()
     await hindsight_memory.close()
     await llm_client.close()
 
@@ -82,3 +85,4 @@ async def health() -> dict[str, str]:
 
 app.include_router(incidents.router)
 app.include_router(runbook.router)
+app.include_router(debug.router)
