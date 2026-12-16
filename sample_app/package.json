@@ -1,0 +1,9 @@
+{
+  "name": "sample-payment-api",
+  "version": "1.0.0",
+  "description": "Independent controlled Node.js Payment API sample application for RunbookDrift E2E monitoring demonstrations.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

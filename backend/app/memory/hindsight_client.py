@@ -13,6 +13,7 @@ from typing import Any, Iterator, Literal, Optional
 from hindsight_client import Hindsight
 
 from app.config import SEED_DATA_DIR, get_demo_mode, get_snapshot_recalls_path, settings
+from app.debug.sanitizer import sanitize_two_stage
 from app.schemas import LiveFeedIncident, MemoryCitation
 
 logger = logging.getLogger(__name__)
@@ -183,6 +184,7 @@ class HindsightMemoryAdapter:
         self._client: Optional[Hindsight] = None
         self._cached_session_citations: dict[str, list[MemoryCitation]] = {}
         self._cached_session_notes: dict[str, list[str]] = {}
+        self._retained_debug_keys: set[tuple[str, str, str]] = set()
 
     def _require_client(self) -> Hindsight:
         if not settings.hindsight_configured:
@@ -205,6 +207,7 @@ class HindsightMemoryAdapter:
     def clear_cached_session(self) -> None:
         self._cached_session_citations.clear()
         self._cached_session_notes.clear()
+        self._retained_debug_keys.clear()
 
     def _load_snapshots(self) -> dict[str, Any]:
         path = get_snapshot_recalls_path()
@@ -325,7 +328,9 @@ class HindsightMemoryAdapter:
         """Recall relevant memories from service:{service} and postmortem_playbook."""
         svc_bank = service_bank_id(service)
 
-        if get_demo_mode() == "cached" or _FORCE_SNAPSHOT_READ.get():
+        if get_demo_mode() == "cached" or _FORCE_SNAPSHOT_READ.get() or not settings.hindsight_configured:
+            if get_demo_mode() == "live" and not settings.hindsight_configured and not _FORCE_SNAPSHOT_READ.get():
+                logger.info("HINDSIGHT_API_KEY unconfigured in live mode; serving recall from verified snapshot_recalls.json + session memory.")
             return self._recall_cached(service=service, alert_id=alert_id, log_text=log_text)
 
         client = self._require_client()
@@ -470,7 +475,7 @@ class HindsightMemoryAdapter:
             just_learned=True,
         )
 
-        if get_demo_mode() == "cached":
+        if get_demo_mode() == "cached" or not settings.hindsight_configured:
             self._cached_session_citations.setdefault(svc_bank, []).insert(0, svc_citation)
             self._cached_session_citations.setdefault(PLAYBOOK_BANK, []).insert(0, pb_citation)
             self._cached_session_notes.setdefault(svc_bank, []).insert(0, svc_text)
@@ -509,6 +514,59 @@ class HindsightMemoryAdapter:
         )
         return True, [svc_citation, pb_citation]
 
+    async def recall_for_debug_group(
+        self,
+        *,
+        service: str,
+        error_type: str,
+        error_summary: str,
+        stack_trace: str = "",
+    ) -> list[MemoryCitation]:
+        """Recall Hindsight memories for a sanitized Live Debug error group."""
+        clean_summary = sanitize_two_stage(error_summary).text[:1200]
+        clean_stack = sanitize_two_stage(stack_trace).text[:800]
+        combined_query = f"ErrorType: {error_type}\nSummary: {clean_summary}\nStack:\n{clean_stack}".strip()
+        return await self.recall_for_incident(
+            service=service,
+            log_text=combined_query,
+            alert_id=None,
+            runbook_text="",
+        )
+
+    async def retain_debug_outcome(
+        self,
+        *,
+        group_id: str,
+        service: str,
+        error_type: str,
+        action_taken: str,
+        outcome: Literal["worked", "worsened"],
+        resolution_minutes: Optional[int],
+        notes: Optional[str],
+    ) -> tuple[bool, bool, list[MemoryCitation]]:
+        """Retain a deduplicated, sanitized operator-verified debug outcome to Hindsight.
+
+        Returns (retained_live, deduplicated_skip, citations).
+        """
+        clean_action = sanitize_two_stage(action_taken).text.strip()
+        clean_notes = sanitize_two_stage(notes or "").text.strip() or None
+        dedupe_key = (group_id, outcome, " ".join(clean_action.lower().split())[:160])
+        if dedupe_key in self._retained_debug_keys:
+            return False, True, []
+        self._retained_debug_keys.add(dedupe_key)
+
+        note_prefix = f"ErrorType={error_type}"
+        merged_notes = f"{note_prefix}; {clean_notes}" if clean_notes else note_prefix
+        retained_live, cits = await self.retain_incident_outcome(
+            service=service,
+            action_taken=clean_action,
+            outcome=outcome,
+            resolution_minutes=resolution_minutes,
+            alert_id=group_id.upper(),
+            notes=merged_notes,
+        )
+        return retained_live, False, cits
+
     async def retain_live_feed_incidents(
         self,
         incidents: list[LiveFeedIncident],
@@ -516,7 +574,7 @@ class HindsightMemoryAdapter:
         """Retain real-time Statuspage incidents into service:{service} and postmortem_playbook."""
         new_citations: list[MemoryCitation] = []
         banks_touched: set[str] = {PLAYBOOK_BANK}
-        is_cached = get_demo_mode() == "cached"
+        is_cached = get_demo_mode() == "cached" or not settings.hindsight_configured
 
         if not is_cached:
             client = self._require_client()
@@ -619,7 +677,7 @@ class HindsightMemoryAdapter:
         """Run Hindsight reflect() to compare static runbook guidance vs live operational memory."""
         svc_bank = service_bank_id(service)
 
-        if get_demo_mode() == "cached" or _FORCE_SNAPSHOT_READ.get():
+        if get_demo_mode() == "cached" or _FORCE_SNAPSHOT_READ.get() or not settings.hindsight_configured:
             snapshots = self._load_snapshots()
             svc_reflect = snapshots.get("services", {}).get(service, {}).get("reflect", {})
             pb_reflect = snapshots.get("playbook", {}).get("reflect", {})

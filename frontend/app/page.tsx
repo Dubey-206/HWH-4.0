@@ -19,6 +19,7 @@ import {
   Settings,
   Shield,
   Sun,
+  Terminal,
   UploadCloud,
   Wifi,
   WifiOff,
@@ -44,6 +45,7 @@ import { CompareView } from "./components/CompareView";
 import { MemoryPanel } from "./components/MemoryPanel";
 import { OutcomeBar } from "./components/OutcomeBar";
 import { DriftModal, DriftReportBody } from "./components/DriftModal";
+import { DebugWorkspace } from "./components/debug/DebugWorkspace";
 import {
   BACK,
   CORBEL_STYLE,
@@ -65,10 +67,11 @@ import {
   type CorbelTheme,
 } from "@/components/ui/corbel-sales-dashboard";
 
-type AppView = "triage" | "feed" | "drift" | "banks" | "settings";
+type AppView = "triage" | "debug" | "feed" | "drift" | "banks" | "settings";
 
 const VIEW_TITLES: Record<AppView, string> = {
   triage: "Incident Triage",
+  debug: "Live Debug Intelligence",
   feed: "Real-World Statuspage Feed",
   drift: "Runbook Drift Audit",
   banks: "Hindsight Memory Banks",
@@ -81,7 +84,7 @@ export default function DashboardPage() {
   const mainRef = useRef<HTMLElement>(null);
 
   const [theme, setTheme] = useState<CorbelTheme>("light");
-  const [palette, setPalette] = useState<CorbelPalette>("pastel");
+  const [palette, setPalette] = useState<CorbelPalette>("mono");
   const [view, setView] = useState<AppView>("triage");
 
   const [alerts, setAlerts] = useState<DemoAlert[]>([]);
@@ -501,6 +504,13 @@ export default function DashboardPage() {
       current: view === "triage",
     },
     {
+      id: "debug" as const,
+      label: "Live Debug",
+      icon: Terminal,
+      onClick: () => go("debug"),
+      current: view === "debug",
+    },
+    {
       id: "feed" as const,
       label: "Live Statuspage",
       icon: Globe,
@@ -733,6 +743,7 @@ export default function DashboardPage() {
                 onSelect={go}
                 items={[
                   { id: "triage", label: "Incident Triage" },
+                  { id: "debug", label: "Live Debug" },
                   {
                     id: "feed",
                     label: "Live Statuspage",
@@ -820,7 +831,9 @@ export default function DashboardPage() {
                   {activeMode === "live"
                     ? status?.hindsight_configured
                       ? "Hindsight LIVE"
-                      : "LIVE (Keys Missing)"
+                      : status?.groq_configured
+                        ? "Groq LIVE · Snapshot Memory"
+                        : "LIVE (Keys Missing)"
                     : "Snapshot READY"}
                 </span>
                 <span className="opacity-70">·</span>
@@ -969,6 +982,19 @@ export default function DashboardPage() {
                       />
                     </div>
                   </div>
+                </motion.div>
+              )}
+
+              {/* TAB 1B: LIVE DEBUG INTELLIGENCE */}
+              {view === "debug" && (
+                <motion.div
+                  key="debug"
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8, transition: { duration: 0.18 } }}
+                  transition={{ duration: 0.4, ease: EXPO }}
+                >
+                  <DebugWorkspace onToast={toast} />
                 </motion.div>
               )}
 
