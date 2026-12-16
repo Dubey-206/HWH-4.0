@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, OctagonAlert, Radio } from "lucide-react";
 import type { OutcomeResponse } from "../lib/api";
+import { InfoDot } from "@/components/ui/corbel-sales-dashboard";
 
 interface OutcomeBarProps {
   service: string;
@@ -40,18 +41,27 @@ export function OutcomeBar({
   return (
     <section
       aria-label="Live Outcome Feedback Loop"
-      className="flex min-w-0 flex-col gap-3 rounded-xl border border-slate-800 bg-[#0e1520] p-3.5"
+      className="cb-pane flex min-w-0 flex-col gap-3 p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Radio className="h-4 w-4 text-cyan-400" aria-hidden="true" />
-          <h2 className="text-xs font-semibold tracking-wider text-slate-200 uppercase">
-            Live Learning Loop · Hindsight retain()
+          <span className="cb-well grid h-7 w-7 place-items-center rounded-full text-[var(--cb-primary)]">
+            <Radio className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+          <h2 className="flex items-center gap-1.5 text-[14px] font-semibold tracking-[-0.01em]">
+            3. Live Learning Loop · Hindsight retain()
+            <InfoDot text="Writes operator mitigation outcomes back to both service memory and postmortem_playbook." />
           </h2>
         </div>
-        <span className="font-mono text-[11px] text-slate-400">
-          Updates <code className="text-sky-300">service:{service}</code> +{" "}
-          <code className="text-violet-300">postmortem_playbook</code>
+        <span className="cb-muted font-mono text-[11px]">
+          Updates{" "}
+          <code className="font-semibold text-[var(--cb-primary-ink)]">
+            service:{service}
+          </code>{" "}
+          +{" "}
+          <code className="font-semibold text-[var(--cb-sea)]">
+            postmortem_playbook
+          </code>
         </span>
       </div>
 
@@ -59,7 +69,7 @@ export function OutcomeBar({
         <div className="flex flex-col gap-1">
           <label
             htmlFor="outcome-action-input"
-            className="text-[11px] font-medium text-slate-300"
+            className="cb-muted text-[12px] font-semibold"
           >
             Action Executed by Operator
           </label>
@@ -69,14 +79,14 @@ export function OutcomeBar({
             value={actionTaken}
             onChange={(e) => setActionTaken(e.target.value)}
             placeholder="e.g. FF_CART_CACHE_DEGRADE=true"
-            className="rounded-lg border border-slate-700 bg-[#070b11] px-2.5 py-2 font-mono text-xs text-slate-100 placeholder:text-slate-500"
+            className="cb-input font-mono text-xs"
           />
         </div>
 
         <div className="flex flex-col gap-1">
           <label
             htmlFor="outcome-notes-input"
-            className="text-[11px] font-medium text-slate-300"
+            className="cb-muted text-[12px] font-semibold"
           >
             Operator Observation (Optional)
           </label>
@@ -86,7 +96,7 @@ export function OutcomeBar({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="e.g. p99 latency dropped from 4920ms to 170ms"
-            className="rounded-lg border border-slate-700 bg-[#070b11] px-2.5 py-2 text-xs text-slate-100 placeholder:text-slate-500"
+            className="cb-input text-xs"
           />
         </div>
       </div>
@@ -96,9 +106,9 @@ export function OutcomeBar({
           type="button"
           disabled={disabled || isSubmitting}
           onClick={() => onRecordOutcome("worked", effectiveAction, notes)}
-          className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-lg border border-emerald-500/70 bg-emerald-950/60 px-4 py-2 text-xs font-semibold text-emerald-100 transition-colors hover:bg-emerald-900/70 disabled:cursor-not-allowed disabled:opacity-50"
+          className="cb-btn flex-1 !bg-[var(--cb-up-soft)] !text-[var(--cb-up)] !shadow-[inset_0_0_0_1px_var(--cb-up)]"
         >
-          <CheckCircle2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
           Mark Fix Worked (3 min)
         </button>
 
@@ -106,19 +116,19 @@ export function OutcomeBar({
           type="button"
           disabled={disabled || isSubmitting}
           onClick={() => onRecordOutcome("worsened", effectiveAction, notes)}
-          className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-lg border border-red-500/70 bg-red-950/60 px-4 py-2 text-xs font-semibold text-red-100 transition-colors hover:bg-red-900/70 disabled:cursor-not-allowed disabled:opacity-50"
+          className="cb-btn flex-1 !bg-[var(--cb-down-soft)] !text-[var(--cb-down)] !shadow-[inset_0_0_0_1px_var(--cb-down)]"
         >
-          <OctagonAlert className="h-4 w-4 text-red-400" aria-hidden="true" />
+          <OctagonAlert className="h-4 w-4" aria-hidden="true" />
           Made It Worse
         </button>
       </div>
 
       {lastOutcome && (
         <div
-          className={`rounded-lg border px-3 py-2 text-xs ${
+          className={`rounded-[14px] px-3.5 py-2.5 text-xs ${
             lastOutcome.new_citations[0]?.outcome === "worsened"
-              ? "border-red-700/70 bg-red-950/40 text-red-100"
-              : "border-emerald-700/70 bg-emerald-950/40 text-emerald-100"
+              ? "bg-[var(--cb-down-soft)] text-[var(--cb-down)]"
+              : "bg-[var(--cb-up-soft)] text-[var(--cb-up)]"
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">

@@ -22,6 +22,7 @@ import type {
   LiveFeedResponse,
   RunbookDocument,
 } from "../lib/api";
+import { InfoDot, Segmented } from "@/components/ui/corbel-sales-dashboard";
 
 interface AlertInputProps {
   alerts: DemoAlert[];
@@ -77,64 +78,49 @@ export function AlertInput({
 
   return (
     <section
-      aria-label="Incident Input & Static Runbook"
-      className="flex min-w-0 flex-col gap-3 rounded-xl border border-slate-800 bg-[#0e1520] p-3.5"
+      aria-label="Incident Ingestion and Static Runbook"
+      className="cb-pane flex min-w-0 flex-col gap-3.5 p-4"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Terminal className="h-4 w-4 text-sky-400" aria-hidden="true" />
-          <h2 className="text-xs font-semibold tracking-wider text-slate-200 uppercase">
-            1. Live Incident Feed
+          <span className="cb-well grid h-7 w-7 place-items-center rounded-full text-[var(--cb-primary)]">
+            <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+          <h2 className="flex items-center gap-1.5 text-[14px] font-semibold tracking-[-0.01em]">
+            1. Incident Ingestion
+            <InfoDot text="Select a real-world Statuspage incident, a RUNBOOK-CHK-04 preset, or paste any production stack trace." />
           </h2>
         </div>
-        <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-slate-300">
+        <span className="rounded-full bg-[var(--cb-well)] px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-[var(--cb-muted)]">
           READ-ONLY
         </span>
       </div>
 
-      {/* Source Tabs: Live Public Statuspage Feeds vs Checkout Runbook Presets */}
-      <div
-        role="tablist"
-        aria-label="Incident dataset source"
-        className="grid grid-cols-2 gap-1 rounded-lg border border-slate-800 bg-slate-950 p-1"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={sourceTab === "live_feed"}
-          onClick={() => setSourceTab("live_feed")}
-          className={`inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
-            sourceTab === "live_feed"
-              ? "bg-sky-500/20 text-sky-200 border border-sky-500/50"
-              : "text-slate-400 hover:text-slate-200"
-          }`}
-        >
-          <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-          Real-World ({liveIncidents.length})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={sourceTab === "presets"}
-          onClick={() => setSourceTab("presets")}
-          className={`inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-semibold transition-colors ${
-            sourceTab === "presets"
-              ? "bg-amber-500/20 text-amber-200 border border-amber-500/50"
-              : "text-slate-400 hover:text-slate-200"
-          }`}
-        >
-          <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-          Drift Presets ({alerts.length})
-        </button>
-      </div>
+      {/* Source Tabs via Corbel Segmented */}
+      <Segmented<"live_feed" | "presets">
+        tabs
+        small
+        label="Incident dataset source"
+        value={sourceTab}
+        onChange={setSourceTab}
+        items={[
+          { id: "live_feed", label: "Real-World Feed" },
+          { id: "presets", label: "Drift Presets" },
+        ]}
+        counts={{
+          live_feed: liveIncidents.length,
+          presets: alerts.length,
+        }}
+      />
 
       {sourceTab === "live_feed" ? (
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <span className="font-mono text-[10.5px] text-slate-400">
+            <span className="cb-faint inline-flex items-center gap-1 font-mono text-[10.5px]">
+              <Globe className="h-3 w-3" aria-hidden="true" />
               {liveFeed?.source === "live_api"
                 ? "LIVE: GitHub · Cloudflare · Supabase · Vercel"
-                : "SNAPSHOT: Real Statuspage Feed"}
+                : "SNAPSHOT: Public Statuspage Feed"}
             </span>
             <div className="flex items-center gap-1">
               <button
@@ -142,7 +128,7 @@ export function AlertInput({
                 onClick={onRefreshLiveFeed}
                 disabled={isRefreshingFeed}
                 title="Refresh public Statuspage feeds"
-                className="inline-flex min-h-[28px] items-center gap-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono text-[10px] text-slate-200 hover:bg-slate-800 disabled:opacity-50"
+                className="cb-btn cb-btn-sm !h-7 !px-2.5 font-mono !text-[10.5px]"
               >
                 <RefreshCw
                   className={`h-3 w-3 ${isRefreshingFeed ? "animate-spin" : ""}`}
@@ -154,7 +140,7 @@ export function AlertInput({
                 type="button"
                 onClick={onSyncLiveFeed}
                 disabled={isSyncingFeed || liveIncidents.length === 0}
-                className="inline-flex min-h-[28px] items-center gap-1 rounded border border-cyan-600/70 bg-cyan-950/60 px-2 py-1 font-mono text-[10px] font-semibold text-cyan-200 hover:bg-cyan-900/60 disabled:opacity-50"
+                className="cb-btn cb-btn-sm !h-7 !px-2.5 font-mono !text-[10.5px] !bg-[var(--cb-primary-soft)] !text-[var(--cb-primary-ink)]"
               >
                 <UploadCloud className="h-3 w-3" aria-hidden="true" />
                 {isSyncingFeed ? "Syncing..." : "Sync → Hindsight"}
@@ -163,14 +149,14 @@ export function AlertInput({
           </div>
 
           {feedSyncMessage && (
-            <div className="rounded border border-cyan-700/70 bg-cyan-950/40 px-2.5 py-1.5 text-[11px] text-cyan-100">
+            <div className="rounded-[14px] bg-[var(--cb-primary-soft)] px-3 py-2 text-[11.5px] font-medium text-[var(--cb-primary-ink)]">
               {feedSyncMessage}
             </div>
           )}
 
-          <div className="sre-scroll flex max-h-[235px] flex-col gap-1.5 overflow-y-auto pr-1">
+          <div className="sre-scroll flex max-h-[225px] flex-col gap-1.5 overflow-y-auto pr-1">
             {liveIncidents.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-slate-800 p-3 text-center text-[11px] text-slate-400">
+              <div className="rounded-[16px] border border-dashed border-[var(--cb-line-2)] p-4 text-center text-[11.5px] text-[var(--cb-muted)]">
                 No external feed items loaded yet. Click Fetch above.
               </div>
             ) : (
@@ -180,29 +166,29 @@ export function AlertInput({
                 return (
                   <div
                     key={inc.id}
-                    className={`rounded-lg border p-2 transition-colors ${
+                    className={`rounded-[15px] p-2.5 transition-colors ${
                       isSelected
-                        ? "border-sky-500/80 bg-sky-950/40"
-                        : "border-slate-800 bg-slate-900/70 hover:border-slate-700"
+                        ? "bg-[var(--cb-glass-3)] shadow-[inset_0_0_0_1.5px_var(--cb-primary)]"
+                        : "bg-[var(--cb-glass-2)] shadow-[inset_0_0_0_1px_var(--cb-line)] hover:bg-[var(--cb-glass-3)]"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1.5">
                       <div className="flex items-center gap-1.5">
-                        <span className="rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-sky-300">
+                        <span className="rounded-full bg-[var(--cb-well)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--cb-primary-ink)]">
                           {inc.provider}
                         </span>
                         <span
-                          className={`rounded border px-1.5 py-0.5 font-mono text-[9.5px] font-bold uppercase ${
+                          className={`rounded-full px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase ${
                             isActive
-                              ? "border-red-600/80 bg-red-950/80 text-red-200"
-                              : "border-emerald-700/70 bg-emerald-950/70 text-emerald-200"
+                              ? "bg-[var(--cb-down-soft)] text-[var(--cb-down)]"
+                              : "bg-[var(--cb-up-soft)] text-[var(--cb-up)]"
                           }`}
                         >
                           {inc.status}
                         </span>
                       </div>
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono text-[10px] text-slate-400">
+                        <span className="cb-faint font-mono text-[10px]">
                           {inc.created_at.slice(0, 10)}
                         </span>
                         {inc.shortlink && (
@@ -211,7 +197,7 @@ export function AlertInput({
                             target="_blank"
                             rel="noopener noreferrer"
                             aria-label={`Open ${inc.provider} status incident`}
-                            className="text-slate-400 hover:text-sky-300"
+                            className="cb-muted hover:text-[var(--cb-primary-ink)]"
                           >
                             <ExternalLink className="h-3 w-3" aria-hidden="true" />
                           </a>
@@ -222,12 +208,12 @@ export function AlertInput({
                     <button
                       type="button"
                       onClick={() => onSelectLiveIncident(inc)}
-                      className="mt-1 flex w-full flex-col items-start text-left"
+                      className="mt-1.5 flex w-full flex-col items-start text-left"
                     >
-                      <span className="text-xs font-medium leading-snug text-slate-100">
+                      <span className="text-[12.5px] font-semibold leading-snug">
                         {inc.title}
                       </span>
-                      <span className="mt-0.5 line-clamp-2 text-[10.5px] leading-tight text-slate-400">
+                      <span className="cb-muted mt-0.5 line-clamp-2 text-[11px] leading-tight">
                         {inc.timeline_summary}
                       </span>
                     </button>
@@ -238,8 +224,8 @@ export function AlertInput({
           </div>
         </div>
       ) : (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[11px] font-medium text-slate-400">
+        <div className="flex flex-col gap-2">
+          <span className="cb-faint text-[11.5px] font-semibold">
             RUNBOOK-CHK-04 Outage Scenarios
           </span>
           <div className="grid grid-cols-1 gap-2">
@@ -251,25 +237,25 @@ export function AlertInput({
                   type="button"
                   onClick={() => onSelectPreset(alert)}
                   aria-pressed={isSelected}
-                  className={`flex min-h-[44px] flex-col items-start gap-1 rounded-lg border px-3 py-2 text-left transition-colors ${
+                  className={`flex min-h-[44px] flex-col items-start gap-1 rounded-[16px] px-3 py-2.5 text-left transition-colors ${
                     isSelected
-                      ? "border-sky-500/80 bg-sky-950/40 text-slate-100"
-                      : "border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-700 hover:bg-slate-900"
+                      ? "bg-[var(--cb-glass-3)] shadow-[inset_0_0_0_1.5px_var(--cb-primary)]"
+                      : "bg-[var(--cb-glass-2)] shadow-[inset_0_0_0_1px_var(--cb-line)] hover:bg-[var(--cb-glass-3)]"
                   }`}
                 >
                   <div className="flex w-full items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-semibold text-sky-300">
+                    <span className="font-mono text-xs font-bold text-[var(--cb-primary-ink)]">
                       {alert.id}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded border border-red-800/70 bg-red-950/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-red-300">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--cb-down-soft)] px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--cb-down)]">
                       <AlertTriangle className="h-3 w-3" aria-hidden="true" />
                       {alert.severity}
                     </span>
                   </div>
-                  <span className="text-xs font-medium leading-snug text-slate-100">
+                  <span className="text-[12.5px] font-semibold leading-snug">
                     {alert.title}
                   </span>
-                  <span className="text-[11px] leading-tight text-slate-400">
+                  <span className="cb-muted text-[11px] leading-tight">
                     {alert.summary}
                   </span>
                 </button>
@@ -281,41 +267,41 @@ export function AlertInput({
 
       {/* Business / Infrastructure Impact Banner */}
       {businessImpact && (
-        <div className="rounded-lg border border-amber-500/40 bg-amber-950/25 p-2.5">
-          <div className="mb-1 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-amber-300 uppercase">
+        <div className="rounded-[16px] bg-[var(--cb-warn-soft)] p-3 shadow-[inset_0_0_0_1px_var(--cb-line)]">
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wide text-[var(--cb-warn)] uppercase">
               <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-              {hasFinancialImpact ? "Business Impact" : "External Incident Scope"}
+              {hasFinancialImpact ? "Blast & Business Impact" : "External Incident Scope"}
             </span>
-            <span className="rounded border border-amber-700/60 bg-amber-950/60 px-1.5 py-0.5 font-mono text-[10px] text-amber-200">
+            <span className="rounded-full bg-[var(--cb-glass-3)] px-2 py-0.5 font-mono text-[10px] font-semibold">
               {businessImpact.sla_tier}
             </span>
           </div>
           {hasFinancialImpact && (
-            <div className="mb-1.5 grid grid-cols-2 gap-2">
-              <div className="rounded bg-slate-950/60 px-2 py-1.5">
-                <div className="flex items-center gap-1 text-[10px] text-slate-400">
-                  <DollarSign className="h-3 w-3 text-amber-400" aria-hidden="true" />
+            <div className="mb-2 grid grid-cols-2 gap-2">
+              <div className="rounded-[12px] bg-[var(--cb-glass-2)] px-2.5 py-1.5">
+                <div className="cb-faint flex items-center gap-1 text-[10px] font-semibold">
+                  <DollarSign className="h-3 w-3 text-[var(--cb-warn)]" aria-hidden="true" />
                   Revenue at Risk
                 </div>
-                <div className="font-mono text-sm font-bold text-amber-200">
+                <div className="font-mono text-sm font-bold text-[var(--cb-warn)]">
                   ${businessImpact.revenue_at_risk_per_min.toLocaleString()}/min
                 </div>
               </div>
-              <div className="rounded bg-slate-950/60 px-2 py-1.5">
-                <div className="flex items-center gap-1 text-[10px] text-slate-400">
-                  <Users className="h-3 w-3 text-amber-400" aria-hidden="true" />
+              <div className="rounded-[12px] bg-[var(--cb-glass-2)] px-2.5 py-1.5">
+                <div className="cb-faint flex items-center gap-1 text-[10px] font-semibold">
+                  <Users className="h-3 w-3 text-[var(--cb-warn)]" aria-hidden="true" />
                   Impacted Users
                 </div>
-                <div className="font-mono text-sm font-bold text-slate-100">
+                <div className="font-mono text-sm font-bold">
                   {businessImpact.affected_customers_per_min.toLocaleString()}/min
                 </div>
               </div>
             </div>
           )}
-          <p className="text-[11px] text-amber-100/80">
-            <span className="font-semibold text-amber-200">Blast Radius:</span>{" "}
-            {businessImpact.blast_radius}
+          <p className="text-[11.5px] leading-snug">
+            <span className="font-semibold">Blast Radius:</span>{" "}
+            <span className="cb-muted">{businessImpact.blast_radius}</span>
           </p>
         </div>
       )}
@@ -323,17 +309,14 @@ export function AlertInput({
       {/* Service + Log Input */}
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
-          <label
-            htmlFor="service-select"
-            className="text-[11px] font-medium text-slate-300"
-          >
+          <label htmlFor="service-select" className="cb-muted text-[12px] font-semibold">
             Target Service Bank
           </label>
           <select
             id="service-select"
             value={service}
             onChange={(e) => onServiceChange(e.target.value)}
-            className="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 font-mono text-xs text-sky-300"
+            className="cb-input !h-8 !w-auto !rounded-full !px-3 font-mono text-xs font-semibold text-[var(--cb-primary-ink)]"
           >
             {(availableServices.includes(service)
               ? availableServices
@@ -346,27 +329,24 @@ export function AlertInput({
           </select>
         </div>
 
-        <label
-          htmlFor="incident-log"
-          className="text-[11px] font-medium text-slate-300"
-        >
+        <label htmlFor="incident-log" className="cb-muted text-[12px] font-semibold">
           Production Error Log / Statuspage Timeline
         </label>
         <textarea
           id="incident-log"
-          rows={7}
+          rows={6}
           spellCheck={false}
           value={logText}
           onChange={(e) => onLogChange(e.target.value)}
           placeholder="Paste error log, Kubernetes event, or select a real-world Statuspage incident above..."
-          className="sre-scroll w-full resize-y rounded-lg border border-slate-700 bg-[#070b11] p-2.5 font-mono text-[11.5px] leading-relaxed text-slate-200 placeholder:text-slate-500"
+          className="sre-scroll w-full resize-y rounded-[16px] bg-[var(--cb-glass-2)] p-3 font-mono text-[11.5px] leading-relaxed shadow-[inset_0_0_0_1px_var(--cb-line-2)] placeholder:text-[var(--cb-faint)] focus:outline-none focus:shadow-[inset_0_0_0_1.5px_var(--cb-text)]"
         />
 
         <button
           type="button"
           onClick={onAnalyze}
           disabled={isAnalyzing || logText.trim().length < 10}
-          className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg bg-sky-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-sky-400 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+          className="cb-btn cb-btn-ink w-full"
         >
           <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
           {isAnalyzing
@@ -377,28 +357,28 @@ export function AlertInput({
 
       {/* Static Runbook Reference */}
       {runbook && (
-        <div className="rounded-lg border border-slate-800 bg-slate-950/60">
+        <div className="rounded-[16px] bg-[var(--cb-glass-2)] shadow-[inset_0_0_0_1px_var(--cb-line)]">
           <button
             type="button"
             onClick={() => setShowRunbook((v) => !v)}
             aria-expanded={showRunbook}
-            className="flex min-h-[38px] w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-medium text-slate-300 hover:bg-slate-900/70"
+            className="flex min-h-[40px] w-full items-center justify-between gap-2 rounded-[16px] px-3 py-2 text-left text-xs font-semibold transition-colors hover:bg-[var(--cb-glass-3)]"
           >
             <span className="inline-flex items-center gap-1.5">
-              <BookOpen className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+              <BookOpen className="h-3.5 w-3.5 text-[var(--cb-warn)]" aria-hidden="true" />
               <span>{runbook.runbook_id}</span>
-              <span className="rounded border border-amber-800/60 bg-amber-950/80 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+              <span className="rounded-full bg-[var(--cb-warn-soft)] px-2 py-0.5 font-mono text-[10px] font-bold text-[var(--cb-warn)]">
                 STALE {runbook.last_updated}
               </span>
             </span>
             {showRunbook ? (
-              <ChevronUp className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+              <ChevronUp className="cb-muted h-3.5 w-3.5" aria-hidden="true" />
             ) : (
-              <ChevronDown className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+              <ChevronDown className="cb-muted h-3.5 w-3.5" aria-hidden="true" />
             )}
           </button>
           {showRunbook && (
-            <pre className="sre-scroll max-h-52 overflow-auto border-t border-slate-800 p-2.5 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-slate-300">
+            <pre className="sre-scroll max-h-52 overflow-auto border-t border-[var(--cb-line)] p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-[var(--cb-muted)]">
               {runbook.content}
             </pre>
           )}
