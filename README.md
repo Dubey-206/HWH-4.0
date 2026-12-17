@@ -141,10 +141,3 @@ cd frontend; .\node_modules\.bin\tsc.cmd --noEmit; npm.cmd run build
 ```
 
 ---
-
-## 60-Second Judge Demo Script
-
-1. **Real-World Outage Triage:** In the **Real-World** feed tab, pick a live **GitHub** or **Cloudflare** outage and click **Analyze: Stateless vs. Hindsight** — watch Stateless AI recommend generic restarts while Hindsight blocks historically dangerous actions citing real published postmortems with **Verify Postmortem** links.
-2. **Negative Learning & `RUNBOOK-CHK-04` Contrast:** Switch to **Drift Presets** → `ALERT-LIVE-001` and click **Analyze** — Stateless AI echoes `kubectl rollout restart` and `FLUSHDB`, while Hindsight flashes red **BLOCKED ACTIONS** (`INC-2026-0114`, `INC-2026-0203`, `INC-2026-0219`) and surfaces the verified safe fix.
-3. **Live `retain()` Learning Loop:** Click **Mark Fix Worked (3 min)** or **Made It Worse** in the Outcome Bar — watch Hindsight Citations update immediately with `JUST LEARNED` entries.
-4. **Runbook Drift Diff (`reflect()`):** Click **Detect Runbook Drift** in the header to open the red/green side-by-side patch diff replacing outdated `RUNBOOK-CHK-04` steps with memory-verified commands.
