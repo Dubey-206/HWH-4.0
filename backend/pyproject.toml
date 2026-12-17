@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "runbookdrift-backend"
 version = "0.1.0"
 description = "RunbookDrift: Hindsight-Powered SRE Incident Response Agent"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 dependencies = [
     "fastapi>=0.115.0",
     "uvicorn[standard]>=0.32.0",
@@ -32,3 +32,5 @@ include = ["app*"]
 
 [tool.pytest.ini_options]
 asyncio_default_fixture_loop_scope = "function"
+[tool.vercel]
+entrypoint = "app.main:app"
